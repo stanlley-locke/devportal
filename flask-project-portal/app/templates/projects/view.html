@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">{{ project.title }}</h4>
+                <div>
+                    {% if current_user.is_developer() and project.developer_id == current_user.id %}
+                        <a href="{{ url_for('projects.edit', id=project.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i> Update Status
+                        </a>
+                    {% elif not current_user.is_developer() and project.client_id == current_user.id and project.status == 'pending' %}
+                        <a href="{{ url_for('projects.edit', id=project.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Status:</strong>
+                        <span class="badge bg-{{ 'success' if project.status == 'completed' else 'primary' if project.status == 'in_progress' else 'warning' if project.status == 'review' else 'secondary' }} ms-2">
+                            {{ project.status.replace('_', ' ').title() }}
+                        </span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Progress:</strong>
+                        <div class="progress ms-2" style="width: 150px; display: inline-block;">
+                            <div class="progress-bar" role="progressbar" style="width: {{ project.progress_percentage }}%">
+                                {{ project.progress_percentage }}%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Category:</strong> {{ project.category.replace('_', ' ').title() }}
+                    </div>
+                    <div class="col-md-6">
+                        {% if project.budget %}
+                            <strong>Budget:</strong> ${{ "%.2f"|format(project.budget) }}
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Created:</strong> {{ project.created_at.strftime('%B %d, %Y') }}
+                    </div>
+                    <div class="col-md-6">
+                        {% if project.deadline %}
+                            <strong>Deadline:</strong> {{ project.deadline.strftime('%B %d, %Y') }}
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Description:</strong>
+                    <p class="mt-2">{{ project.description }}</p>
+                </div>
+                
+                {% if current_user.is_developer() and project.status == 'pending' and not project.developer_id %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> This project is available for acceptance.
+                        <a href="{{ url_for('projects.accept_project', id=project.id) }}" class="btn btn-primary btn-sm ms-2">
+                            Accept Project
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+         Tasks Section 
+        {% if project.developer_id %}
+            <div class="card mt-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-tasks"></i> Project Tasks</h5>
+                    {% if current_user.is_developer() and project.developer_id == current_user.id %}
+                        <a href="{{ url_for('projects.create_task', project_id=project.id) }}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-plus"></i> Add Task
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if tasks %}
+                        {% for task in tasks %}
+                            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ task.title }}</h6>
+                                    {% if task.description %}
+                                        <p class="text-muted small mb-1">{{ task.description }}</p>
+                                    {% endif %}
+                                    <small class="text-muted">
+                                        Created: {{ task.created_at.strftime('%m/%d/%Y') }}
+                                        {% if task.completed_at %}
+                                            | Completed: {{ task.completed_at.strftime('%m/%d/%Y') }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <div class="ms-3">
+                                    {% if current_user.is_developer() and project.developer_id == current_user.id %}
+                                        <select class="form-select form-select-sm task-status-select" data-task-id="{{ task.id }}">
+                                            <option value="todo" {{ 'selected' if task.status == 'todo' }}>To Do</option>
+                                            <option value="in_progress" {{ 'selected' if task.status == 'in_progress' }}>In Progress</option>
+                                            <option value="completed" {{ 'selected' if task.status == 'completed' }}>Completed</option>
+                                        </select>
+                                    {% else %}
+                                        <span class="badge bg-{{ 'success' if task.status == 'completed' else 'warning' if task.status == 'in_progress' else 'secondary' }}">
+                                            {{ task.status.replace('_', ' ').title() }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted mb-0">No tasks created yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+         Project Info 
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Project Details</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <strong>Client:</strong> {{ project.client.username }}
+                </div>
+                {% if project.developer_id %}
+                    <div class="mb-2">
+                        <strong>Developer:</strong> {{ developer.username if developer else 'Unknown' }}
+                    </div>
+                {% endif %}
+                <div class="mb-2">
+                    <strong>Last Updated:</strong> {{ project.updated_at.strftime('%m/%d/%Y %I:%M %p') }}
+                </div>
+                {% if tasks %}
+                    <div class="mb-2">
+                        <strong>Tasks:</strong> {{ tasks|selectattr("status", "equalto", "completed")|list|length }}/{{ tasks|length }} completed
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+         File Upload 
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-paperclip"></i> Project Files</h6>
+            </div>
+            <div class="card-body">
+                <form id="file-upload-form" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <input type="file" class="form-control" id="file-input" name="file" accept=".txt,.pdf,.png,.jpg,.jpeg,.gif,.doc,.docx,.zip">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">
+                        <i class="fas fa-upload"></i> Upload File
+                    </button>
+                </form>
+                
+                <div class="mt-3">
+                    {% if files %}
+                        {% for file in files %}
+                            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <div>
+                                    <div class="small fw-bold">{{ file.original_filename }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">
+                                        {{ file.uploaded_at.strftime('%m/%d/%Y') }}
+                                    </div>
+                                </div>
+                                <a href="{{ url_for('static', filename=file.file_path) }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted small mb-0">No files uploaded yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+         Quick Actions 
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('chat.project_chat', project_id=project.id) }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-comments"></i> Project Chat
+                    </a>
+                    <a href="{{ url_for('projects.list') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-list"></i> All Projects
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Task status update
+document.querySelectorAll('.task-status-select').forEach(select => {
+    select.addEventListener('change', function() {
+        const taskId = this.dataset.taskId;
+        const newStatus = this.value;
+        
+        fetch(`/projects/tasks/${taskId}/update`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({status: newStatus})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update progress bar
+                const progressBar = document.querySelector('.progress-bar');
+                if (progressBar) {
+                    progressBar.style.width = data.project_progress + '%';
+                    progressBar.textContent = data.project_progress + '%';
+                }
+                showNotification('Task Updated', 'Task status updated successfully', 'success');
+            } else {
+                showNotification('Error', data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error', 'Failed to update task status', 'error');
+        });
+    });
+});
+
+// File upload
+document.getElementById('file-upload-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData();
+    const fileInput = document.getElementById('file-input');
+    
+    if (!fileInput.files[0]) {
+        showNotification('Error', 'Please select a file to upload', 'error');
+        return;
+    }
+    
+    formData.append('file', fileInput.files[0]);
+    
+    fetch(`/projects/upload/{{ project.id }}`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Success', 'File uploaded successfully', 'success');
+            location.reload(); // Refresh to show new file
+        } else {
+            showNotification('Error', data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Error', 'Failed to upload file', 'error');
+    });
+});
+</script>
+{% endblock %}

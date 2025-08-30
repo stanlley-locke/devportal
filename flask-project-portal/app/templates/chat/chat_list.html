@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-comments"></i> Messages</h4>
+            </div>
+            <div class="card-body p-0">
+                {% if chats %}
+                    {% for chat in chats %}
+                        <div class="chat-item border-bottom p-3 {{ 'bg-light' if chat.unread_count > 0 else '' }}" 
+                             style="cursor: pointer;" 
+                             onclick="window.location.href='{{ url_for('chat.project_chat', project_id=chat.project.id) }}'">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <h6 class="mb-0 me-2">{{ chat.project.title }}</h6>
+                                        {% if chat.unread_count > 0 %}
+                                            <span class="badge bg-primary">{{ chat.unread_count }}</span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    {% if chat.other_user %}
+                                        <div class="text-muted small mb-1">
+                                            <i class="fas fa-user"></i> {{ chat.other_user.username }} ({{ chat.other_user.role.title() }})
+                                        </div>
+                                    {% endif %}
+                                    
+                                    {% if chat.last_message %}
+                                        <div class="text-muted small">
+                                            <strong>{{ chat.last_message.sender.username }}:</strong>
+                                            {{ chat.last_message.content[:60] }}{% if chat.last_message.content|length > 60 %}...{% endif %}
+                                        </div>
+                                    {% else %}
+                                        <div class="text-muted small">No messages yet</div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="text-end">
+                                    <div class="text-muted small">
+                                        {% if chat.last_message %}
+                                            {{ chat.last_message.timestamp.strftime('%m/%d %I:%M %p') }}
+                                        {% else %}
+                                            {{ chat.project.created_at.strftime('%m/%d') }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="mt-1">
+                                        <span class="badge bg-{{ 'success' if chat.project.status == 'completed' else 'primary' if chat.project.status == 'in_progress' else 'secondary' }}">
+                                            {{ chat.project.status.replace('_', ' ').title() }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No conversations yet</h5>
+                        <p class="text-muted">Start a project to begin chatting with {{ 'clients' if current_user.is_developer() else 'developers' }}</p>
+                        {% if not current_user.is_developer() %}
+                            <a href="{{ url_for('projects.create') }}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Create Project
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Chat Guidelines</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0 small">
+                    <li>Be professional and respectful in all communications</li>
+                    <li>Share files directly in the chat for easy reference</li>
+                    <li>Use clear and specific language about requirements</li>
+                    <li>Respond promptly to keep projects moving forward</li>
+                    <li>Ask questions if anything is unclear</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-bar"></i> Message Statistics</h6>
+            </div>
+            <div class="card-body">
+                {% set total_chats = chats|length %}
+                {% set unread_chats = chats|selectattr("unread_count", "greaterthan", 0)|list|length %}
+                {% set active_chats = chats|selectattr("project.status", "in", ["in_progress", "review"])|list|length %}
+                
+                <div class="row text-center">
+                    <div class="col-6 mb-2">
+                        <div class="h5 text-primary mb-0">{{ total_chats }}</div>
+                        <small class="text-muted">Total Chats</small>
+                    </div>
+                    <div class="col-6 mb-2">
+                        <div class="h5 text-warning mb-0">{{ unread_chats }}</div>
+                        <small class="text-muted">Unread</small>
+                    </div>
+                    <div class="col-12">
+                        <div class="h5 text-success mb-0">{{ active_chats }}</div>
+                        <small class="text-muted">Active Projects</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Real-time updates for chat list
+socket.on('new_message', function(data) {
+    // Update unread count and move chat to top
+    const chatItem = document.querySelector(`[onclick*="project_id=${data.project_id}"]`);
+    if (chatItem) {
+        // Add unread indicator if not already present
+        const badge = chatItem.querySelector('.badge.bg-primary');
+        if (badge) {
+            const count = parseInt(badge.textContent) + 1;
+            badge.textContent = count;
+        } else {
+            const titleDiv = chatItem.querySelector('h6');
+            titleDiv.insertAdjacentHTML('afterend', '<span class="badge bg-primary">1</span>');
+        }
+        
+        // Add background highlight
+        chatItem.classList.add('bg-light');
+        
+        // Move to top of list
+        const parent = chatItem.parentNode;
+        parent.insertBefore(chatItem, parent.firstChild);
+    }
+});
+
+// Update message statistics
+socket.on('user_notification', function(data) {
+    if (data.type === 'new_message') {
+        // Update unread count in statistics
+        const unreadStat = document.querySelector('.h5.text-warning');
+        if (unreadStat) {
+            const current = parseInt(unreadStat.textContent) || 0;
+            unreadStat.textContent = current + 1;
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block content %}
+ Updated header to match Bootstrap structure with GitHub styling 
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="fas fa-tachometer-alt"></i> Developer Dashboard</h2>
+        <p class="text-muted">Welcome back, {{ current_user.username }}! Here's your project overview.</p>
+    </div>
+</div>
+
+ Statistics Cards 
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0">{{ stats.total_projects }}</h4>
+                        <small>Total Projects</small>
+                    </div>
+                    <i class="fas fa-project-diagram fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0">{{ stats.active_projects }}</h4>
+                        <small>Active Projects</small>
+                    </div>
+                    <i class="fas fa-clock fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0">{{ stats.completed_projects }}</h4>
+                        <small>Completed</small>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="mb-0">{{ stats.client_count }}</h4>
+                        <small>Clients</small>
+                    </div>
+                    <i class="fas fa-users fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+ Secondary Stats 
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="text-primary">{{ stats.avg_completion }}%</h5>
+                <small class="text-muted">Average Completion</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="text-success">{{ stats.completed_tasks }}/{{ stats.total_tasks }}</h5>
+                <small class="text-muted">Tasks Completed</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5 class="text-warning">{{ stats.unread_messages }}</h5>
+                <small class="text-muted">Unread Messages</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+     Recent Projects 
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-project-diagram"></i> Recent Projects</h5>
+                <a href="{{ url_for('dashboard.projects') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_projects %}
+                    {% for project in recent_projects %}
+                        <div class="border-bottom p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">
+                                        <a href="{{ url_for('projects.view', id=project.id) }}" class="text-decoration-none">
+                                            {{ project.title }}
+                                        </a>
+                                    </h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-user"></i> {{ project.client.username }}
+                                        <i class="fas fa-calendar ms-2"></i> {{ project.updated_at.strftime('%m/%d') }}
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-{{ 'success' if project.status == 'completed' else 'primary' if project.status == 'in_progress' else 'secondary' }}">
+                                        {{ project.status.replace('_', ' ').title() }}
+                                    </span>
+                                    <div class="progress mt-1" style="width: 80px; height: 6px;">
+                                        <div class="progress-bar" style="width: {{ project.progress_percentage }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-folder-open fa-2x text-muted mb-2"></i>
+                        <p class="text-muted mb-0">No projects yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+     Available Projects 
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Available Projects</h5>
+                <a href="{{ url_for('dashboard.available_projects') }}" class="btn btn-sm btn-outline-success">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if available_projects %}
+                    {% for project in available_projects[:5] %}
+                        <div class="border-bottom p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ project.title }}</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-user"></i> {{ project.client.username }}
+                                        <i class="fas fa-tag ms-2"></i> {{ project.category.title() }}
+                                        {% if project.budget %}
+                                            <i class="fas fa-dollar-sign ms-2"></i> ${{ "%.0f"|format(project.budget) }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <div>
+                                    <a href="{{ url_for('projects.accept_project', id=project.id) }}" 
+                                       class="btn btn-sm btn-success">Accept</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-search fa-2x text-muted mb-2"></i>
+                        <p class="text-muted mb-0">No available projects</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+     Recent Messages 
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-comments"></i> Recent Messages</h5>
+                <a href="{{ url_for('chat.chat_list') }}" class="card-link">View All</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_messages %}
+                    {% for message in recent_messages %}
+                        <div class="border-bottom p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ message.project.title }}</h6>
+                                    <p class="mb-1 small">{{ message.content[:60] }}{% if message.content|length > 60 %}...{% endif %}</p>
+                                    <small class="text-muted">
+                                        <i class="fas fa-user"></i> {{ message.sender.username }}
+                                        <i class="fas fa-clock ms-2"></i> {{ message.timestamp.strftime('%m/%d %I:%M %p') }}
+                                    </small>
+                                </div>
+                                <div>
+                                    <a href="{{ url_for('chat.project_chat', project_id=message.project.id) }}" 
+                                       class="btn btn-sm btn-outline-primary">Reply</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                        <p class="text-muted mb-0">No recent messages</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+     Upcoming Tasks 
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-tasks"></i> Upcoming Tasks</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if upcoming_tasks %}
+                    {% for task in upcoming_tasks %}
+                        <div class="border-bottom p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ task.title }}</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-project-diagram"></i> {{ task.project.title }}
+                                        <i class="fas fa-calendar ms-2"></i> {{ task.created_at.strftime('%m/%d') }}
+                                    </small>
+                                </div>
+                                <div>
+                                    <span class="badge bg-{{ 'warning' if task.status == 'in_progress' else 'secondary' }}">
+                                        {{ task.status.replace('_', ' ').title() }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-check-circle fa-2x text-muted mb-2"></i>
+                        <p class="text-muted mb-0">All caught up!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Real-time dashboard updates
+socket.on('project_update', function(data) {
+    // Refresh stats when projects are updated
+    refreshDashboardStats();
+});
+
+socket.on('new_message', function(data) {
+    // Update unread message count
+    const unreadElement = document.querySelector('.text-warning h5');
+    if (unreadElement) {
+        const current = parseInt(unreadElement.textContent) || 0;
+        unreadElement.textContent = current + 1;
+    }
+});
+
+function refreshDashboardStats() {
+    fetch('/dashboard/api/stats')
+        .then(response => response.json())
+        .then(data => {
+            // Update stat cards
+            document.querySelector('.bg-primary h4').textContent = data.total_projects;
+            document.querySelector('.bg-warning h4').textContent = data.active_projects;
+            document.querySelector('.bg-success h4').textContent = data.completed_projects;
+            document.querySelector('.bg-info h4').textContent = data.client_count;
+            
+            // Update secondary stats
+            const avgElement = document.querySelector('.text-primary h5');
+            if (avgElement) avgElement.textContent = data.avg_completion + '%';
+            
+            const tasksElement = document.querySelector('.text-success h5');
+            if (tasksElement) tasksElement.textContent = `${data.completed_tasks}/${data.total_tasks}`;
+        })
+        .catch(error => console.error('Error refreshing stats:', error));
+}
+
+// Auto-refresh stats every 30 seconds
+setInterval(refreshDashboardStats, 30000);
+</script>
+{% endblock %}

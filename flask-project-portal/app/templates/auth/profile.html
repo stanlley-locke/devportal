@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-user"></i> User Profile</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <div class="mb-3">
+                            <i class="fas fa-user-circle fa-5x text-muted"></i>
+                        </div>
+                        <h5>{{ current_user.username }}</h5>
+                        <p class="text-muted">{{ current_user.role.title() }}</p>
+                    </div>
+                    <div class="col-md-8">
+                        <h6>Account Information</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Username:</strong></td>
+                                <td>{{ current_user.username }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email:</strong></td>
+                                <td>{{ current_user.email }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Role:</strong></td>
+                                <td>
+                                    <span class="badge bg-{{ 'primary' if current_user.is_developer() else 'success' }}">
+                                        {{ current_user.role.title() }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Member Since:</strong></td>
+                                <td>{{ current_user.created_at.strftime('%B %d, %Y') }}</td>
+                            </tr>
+                        </table>
+                        
+                        <div class="mt-4">
+                            <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-primary">
+                                <i class="fas fa-key"></i> Change Password
+                            </a>
+                            <a href="#" class="btn btn-outline-secondary">
+                                <i class="fas fa-edit"></i> Edit Profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% if current_user.is_developer() %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-line"></i> Developer Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="h4 text-primary mb-0">0</div>
+                        <small class="text-muted">Active Projects</small>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="h4 text-success mb-0">0</div>
+                        <small class="text-muted">Completed</small>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="h4 text-info mb-0">0</div>
+                        <small class="text-muted">Total Clients</small>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="h4 text-warning mb-0">5.0</div>
+                        <small class="text-muted">Avg Rating</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
